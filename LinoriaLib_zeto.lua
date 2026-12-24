@@ -72,7 +72,7 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ParentUI(ScreenGui)
 
--- watermark + gui cursor (wired to Library after it exists)
+-- center notch watermark (no default logo/bg ids)
 local WatermarkFrame = Instance.new("Frame")
 WatermarkFrame.Name = "LibWatermark"
 WatermarkFrame.AnchorPoint = Vector2.new(0.5, 0)
@@ -86,44 +86,20 @@ WatermarkFrame.Visible = true
 WatermarkFrame.ClipsDescendants = true
 WatermarkFrame.Parent = ScreenGui
 do
-	-- iPhone-style notch: heavy top radius, flatter bottom feel via large corner
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0) -- full pill / capsule notch
-	c.Parent = WatermarkFrame
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromRGB(40, 40, 44)
-	s.Transparency = 0.35
-	s.Thickness = 1
-	s.Parent = WatermarkFrame
-	local p = Instance.new("UIPadding")
-	p.PaddingLeft = UDim.new(0, 10)
-	p.PaddingRight = UDim.new(0, 12)
-	p.Parent = WatermarkFrame
-	local lay = Instance.new("UIListLayout")
-	lay.FillDirection = Enum.FillDirection.Horizontal
-	lay.VerticalAlignment = Enum.VerticalAlignment.Center
-	lay.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	lay.Padding = UDim.new(0, 6)
-	lay.Parent = WatermarkFrame
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = WatermarkFrame
+	local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(40, 40, 44); s.Transparency = 0.35; s.Thickness = 1; s.Parent = WatermarkFrame
+	local p = Instance.new("UIPadding"); p.PaddingLeft = UDim.new(0, 10); p.PaddingRight = UDim.new(0, 12); p.Parent = WatermarkFrame
+	local lay = Instance.new("UIListLayout"); lay.FillDirection = Enum.FillDirection.Horizontal; lay.VerticalAlignment = Enum.VerticalAlignment.Center; lay.HorizontalAlignment = Enum.HorizontalAlignment.Center; lay.Padding = UDim.new(0, 6); lay.Parent = WatermarkFrame
 end
-
 local WmLogo = Instance.new("ImageLabel")
 WmLogo.Name = "Logo"
 WmLogo.BackgroundTransparency = 1
 WmLogo.Size = UDim2.fromOffset(18, 18)
 WmLogo.ScaleType = Enum.ScaleType.Fit
 WmLogo.Image = ""
-WmLogo.ImageTransparency = 0
 WmLogo.Visible = false
 WmLogo.ZIndex = 501
 WmLogo.Parent = WatermarkFrame
-)
-
-# Default SetLogo call at end
-t = t.replace(
-'
-',
-
 local function MakeWmLabel(text, muted)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
@@ -137,26 +113,21 @@ local function MakeWmLabel(text, muted)
 	l.Parent = WatermarkFrame
 	return l
 end
-
 local WmName = MakeWmLabel("script", false)
 local WmSep1 = MakeWmLabel("|", true)
 local WmPlayer = MakeWmLabel(LocalPlayer and LocalPlayer.Name or "?", false)
 local WmSep2 = MakeWmLabel("|", true)
 local WmFps = MakeWmLabel("0 FPS", false)
-
--- auto-size notch width to content
 task.defer(function()
 	local function fit()
-		local w = 10 + 12 + 18 + 6 -- pad + logo + gap
+		local w = 28
 		for _, ch in ipairs(WatermarkFrame:GetChildren()) do
-			if ch:IsA("TextLabel") then
-				w += ch.TextBounds.X + 6
-			end
+			if ch:IsA("TextLabel") then w = w + ch.TextBounds.X + 6 end
+			if ch:IsA("ImageLabel") and ch.Visible then w = w + 24 end
 		end
 		WatermarkFrame.Size = UDim2.fromOffset(math.max(120, w), 32)
 	end
 	fit()
-	WatermarkFrame.ChildAdded:Connect(function() task.defer(fit) end)
 	WmName:GetPropertyChangedSignal("Text"):Connect(fit)
 	WmFps:GetPropertyChangedSignal("Text"):Connect(fit)
 	WmPlayer:GetPropertyChangedSignal("Text"):Connect(fit)
@@ -166,26 +137,12 @@ local GuiCursor = Instance.new("ImageLabel")
 GuiCursor.Name = "LibCursor"
 GuiCursor.BackgroundTransparency = 1
 GuiCursor.Size = UDim2.fromOffset(16, 16)
-GuiCursor.AnchorPoint = Vector2.new(0, 0) -- tip at top-left = click point
+GuiCursor.AnchorPoint = Vector2.new(0, 0)
 GuiCursor.Image = "rbxassetid://9619665977"
-GuiCursor.ImageTransparency = 0
 GuiCursor.ZIndex = 10000
 GuiCursor.Visible = false
 GuiCursor.Parent = ScreenGui
--- fallback filled triangle if image fails
-local GuiCursorFallback = Instance.new("Frame")
-GuiCursorFallback.Name = "LibCursorFallback"
-GuiCursorFallback.Size = UDim2.fromOffset(10, 10)
-GuiCursorFallback.AnchorPoint = Vector2.new(0, 0)
-GuiCursorFallback.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-GuiCursorFallback.BorderSizePixel = 0
-GuiCursorFallback.ZIndex = 10000
-GuiCursorFallback.Visible = false
-GuiCursorFallback.Parent = ScreenGui
-do
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 1); c.Parent = GuiCursorFallback
-	local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(0,0,0); s.Thickness = 1; s.Transparency = 0.25; s.Parent = GuiCursorFallback
-end
+
 
 local ModalElement = Instance.new("TextButton")
 ModalElement.BackgroundTransparency = 1
@@ -353,7 +310,7 @@ local Library = {
     MainColor = Color3.fromRGB(28, 28, 28);
     BackgroundColor = Color3.fromRGB(20, 20, 20);
 
-    AccentColor = Color3.fromRGB(255, 255, 255);
+    AccentColor = Color3.fromRGB(0, 85, 255);
     DisabledAccentColor = Color3.fromRGB(142, 142, 142);
 
     OutlineColor = Color3.fromRGB(50, 50, 50);
@@ -401,7 +358,7 @@ local Library = {
     -- notification --
     Notify = nil;
     NotifySide = "Left";
-    ShowCustomCursor = false;
+    ShowCustomCursor = true;
     ShowToggleFrameInKeybinds = true;
     NotifyOnError = false; -- true = Library:Notify for SafeCallback (still warns in the developer console)
 
@@ -1249,7 +1206,7 @@ local Templates = { -- TO-DO: do it for missing elements.
         TabPadding = 1,
         MenuFadeTime = 0.2,
         NotifySide = "Left",
-        ShowCustomCursor = false,
+        ShowCustomCursor = true,
         UnlockMouseWhileOpen = true,
         Center = false
     },
@@ -6352,13 +6309,12 @@ do
         Parent = InnerFrame;
     })
 
-    WatermarkOuter.Visible = false -- replaced by center LibWatermark
+    WatermarkOuter.Visible = false
     Library.WatermarkLegacy = WatermarkOuter
     Library.WatermarkText = WatermarkLabel
-    Library:MakeDraggable(WatermarkOuter)
 
     function Library:SetWatermarkVisibility(Bool)
-        if Library.Watermark and Library.Watermark.Frame then
+        if type(Library.Watermark) == "table" and Library.Watermark.Frame then
             Library.Watermark.Frame.Visible = not not Bool
         else
             WatermarkOuter.Visible = not not Bool
@@ -6366,8 +6322,8 @@ do
     end
 
     function Library:SetWatermark(Text)
-        if Library.Watermark and Library.Watermark.SetText then
-            Library.Watermark:SetText(Text)
+        if type(Library.Watermark) == "table" and Library.Watermark.SetText then
+            Library.Watermark:SetText(tostring(Text))
             Library.Watermark:SetVisible(true)
             return
         end
@@ -6674,10 +6630,6 @@ function Library:CreateWindow(...)
 
     Library.NotifySide = WindowInfo.NotifySide
     Library.ShowCustomCursor = WindowInfo.ShowCustomCursor
-    if Library.IsMobile then
-        Library.ShowCustomCursor = false
-    end
-    pcall(function() InputService.MouseIconEnabled = not Library.ShowCustomCursor end)
 
     if WindowInfo.TabPadding <= 0 then WindowInfo.TabPadding = 1 end
     if WindowInfo.Center then WindowInfo.Position = UDim2.new(0.5, -WindowInfo.Size.X.Offset / 2, 0.5, -WindowInfo.Size.Y.Offset / 2) end
@@ -6860,12 +6812,10 @@ function Library:CreateWindow(...)
             pcall(function() BackgroundImage.Visible = false end)
             pcall(function() if WindowBackground then WindowBackground.Visible = false end end)
         end
-
         if NewImage == nil or NewImage == false or NewImage == "" then
             hide()
             return
         end
-
         local url
         if typeof(NewImage) == "number" then
             url = "rbxassetid://" .. tostring(math.floor(NewImage))
@@ -6873,44 +6823,23 @@ function Library:CreateWindow(...)
             local s = tostring(NewImage)
             if s:match("^%d+$") then
                 url = "rbxassetid://" .. s
-            elseif s:find("rbxassetid://") or s:find("rbxasset://") or s:find("http") or s:find("rbxthumb") then
+            elseif s:find("rbxasset") or s:find("http") or s:find("rbxthumb") then
                 url = s
             else
-                local id = s:match("%d+")
-                if id then
-                    url = "rbxassetid://" .. id
-                else
-                    -- try lucide / custom
-                    local ok, Icon = pcall(function() return Library:GetCustomIcon(s) end)
-                    if ok and Icon and Icon.Url then
-                        url = Icon.Url
-                    else
-                        hide()
-                        return
-                    end
-                end
+                local n = s:match("%d+")
+                if n then url = "rbxassetid://" .. n else hide() return end
             end
         end
-
-        local tr = 0.55
-        if typeof(Transparency) == "number" then
-            tr = Transparency
-        end
-
+        local tr = typeof(Transparency) == "number" and Transparency or 0.55
         pcall(function()
             BackgroundImage.Image = url
-            BackgroundImage.ImageRectOffset = Vector2.zero
-            BackgroundImage.ImageRectSize = Vector2.zero
             BackgroundImage.ScaleType = Enum.ScaleType.Crop
             BackgroundImage.ImageTransparency = tr
             BackgroundImage.Visible = true
         end)
-
         pcall(function()
             if WindowBackground then
                 WindowBackground.Image = url
-                WindowBackground.ImageRectOffset = Vector2.zero
-                WindowBackground.ImageRectSize = Vector2.zero
                 WindowBackground.ScaleType = Enum.ScaleType.Crop
                 WindowBackground.ImageTransparency = tr
                 WindowBackground.Visible = true
@@ -8101,41 +8030,43 @@ end
             Outer.Visible = true
 
             if DrawingLib.drawing_replaced ~= true and IsBadDrawingLib ~= true then
-                IsBadDrawingLib = false
-                do
+                IsBadDrawingLib = not (pcall(function()
+                    local Cursor = DrawingLib.new("Triangle")
+                    Cursor.Thickness = 1
+                    Cursor.Filled = true
+                    Cursor.Visible = Library.ShowCustomCursor
+
+                    local CursorOutline = DrawingLib.new("Triangle")
+                    CursorOutline.Thickness = 1
+                    CursorOutline.Filled = false
+                    CursorOutline.Color = Color3.new(0, 0, 0)
+                    CursorOutline.Visible = Library.ShowCustomCursor
+                    
                     local OldMouseIconState = InputService.MouseIconEnabled
                     local ShowCursorBinding = Library.ShowCursorBinding
                     pcall(function() RunService:UnbindFromRenderStep(ShowCursorBinding) end)
                     RunService:BindToRenderStep(ShowCursorBinding, Enum.RenderPriority.Camera.Value - 1, function()
+                        InputService.MouseIconEnabled = not Library.ShowCustomCursor
+                        local mPos = InputService:GetMouseLocation()
+                        local X, Y = mPos.X, mPos.Y
+                        Cursor.Color = Library.AccentColor
+                        Cursor.PointA = Vector2.new(X, Y)
+                        Cursor.PointB = Vector2.new(X + 16, Y + 6)
+                        Cursor.PointC = Vector2.new(X + 6, Y + 16)
+                        Cursor.Visible = Library.ShowCustomCursor
+                        CursorOutline.PointA = Cursor.PointA
+                        CursorOutline.PointB = Cursor.PointB
+                        CursorOutline.PointC = Cursor.PointC
+                        CursorOutline.Visible = Library.ShowCustomCursor
+
                         if not Toggled or (not ScreenGui or not ScreenGui.Parent) then
                             InputService.MouseIconEnabled = OldMouseIconState
-                            GuiCursor.Visible = false
+                            if Cursor then Cursor:Destroy() end
+                            if CursorOutline then CursorOutline:Destroy() end
                             RunService:UnbindFromRenderStep(ShowCursorBinding)
-                            return
-                        end
-
-                        if not Library.ShowCustomCursor then
-                            InputService.MouseIconEnabled = true
-                            GuiCursor.Visible = false
-                            if GuiCursorFallback then GuiCursorFallback.Visible = false end
-                            return
-                        end
-
-                        -- same coordinate space as ScreenGui (IgnoreGuiInset = true)
-                        InputService.MouseIconEnabled = false
-                        local mPos = InputService:GetMouseLocation()
-                        -- ScreenGui IgnoreGuiInset = true → GetMouseLocation matches AbsolutePosition space
-                        GuiCursor.Position = UDim2.fromOffset(mPos.X, mPos.Y)
-                        GuiCursor.Visible = true
-                        GuiCursorFallback.Visible = false
-                        GuiCursorFallback.Position = UDim2.fromOffset(mPos.X, mPos.Y)
-                        if GuiCursor.Image == "" then
-                            GuiCursor.Visible = false
-                            GuiCursorFallback.BackgroundColor3 = Library.AccentColor
-                            GuiCursorFallback.Visible = true
                         end
                     end)
-                end
+                end))
             end
         end
 
@@ -8433,15 +8364,18 @@ end))
 
 ----
 
--- wire watermark + fps
 Library.Watermark = {
 	Frame = WatermarkFrame,
 	Logo = WmLogo,
 	NameLabel = WmName,
 	PlayerLabel = WmPlayer,
 	FpsLabel = WmFps,
-	SetVisible = function(_, v) WatermarkFrame.Visible = not not v end,
-	SetText = function(_, name) if typeof(name) == "string" then WmName.Text = name end end,
+	SetVisible = function(_, v)
+		WatermarkFrame.Visible = not not v
+	end,
+	SetText = function(_, name)
+		if typeof(name) == "string" then WmName.Text = name end
+	end,
 	SetLogo = function(_, id)
 		if id == nil or id == "" then
 			WmLogo.Image = ""
@@ -8470,22 +8404,21 @@ Library.Watermark = {
 		end)
 	end,
 }
--- default logo
-
-WatermarkFrame.Visible = true
 
 do
 	local frames, last = 0, os.clock()
-	Library:GiveSignal(RunService.RenderStepped:Connect(function()
-		frames += 1
-		local now = os.clock()
-		if now - last >= 1 then
-			WmFps.Text = tostring(frames) .. " FPS"
-			frames = 0
-			last = now
-		end
-		if LocalPlayer then WmPlayer.Text = LocalPlayer.Name end
-	end))
+	pcall(function()
+		RunService.RenderStepped:Connect(function()
+			frames = frames + 1
+			local now = os.clock()
+			if now - last >= 1 then
+				WmFps.Text = tostring(frames) .. " FPS"
+				frames = 0
+				last = now
+			end
+			if LocalPlayer then WmPlayer.Text = LocalPlayer.Name end
+		end)
+	end)
 end
 
 getgenv().Linoria = Library
